@@ -34,7 +34,8 @@ jobs:
           - 应用界面与内置布局完整中文化
           - 11 项自动化测试通过
           - Windows x64 便携版，解压即用，无需安装 .NET
+          - 本次修复：增加启动日志与错误提示；开机自启注册失败不再导致闪退；托盘图标和 files 文件夹缺失时给出明确提示
 
-          使用方法：解压后运行 TabletFriend.exe，右键系统托盘图标 → 设置 → 可视化布局编辑器…
+          使用方法：解压后运行 TabletFriend.exe，单击托盘图标显示工具栏，右键进入设置 → 可视化布局编辑器…
           EOF
-          gh release create v2.0.0-zh.1 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.0" --notes-file NOTES.md
+          gh release create v2.0.0-zh.2 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.0（修复启动）" --notes-file NOTES.md
