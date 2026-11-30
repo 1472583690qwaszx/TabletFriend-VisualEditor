@@ -1,0 +1,100 @@
+name: 编辑器 UI 冒烟测试
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ui-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ui-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '7.0.x'
+      - name: 生成临时 UI 冒烟项目
+        shell: bash
+        run: |
+          mkdir -p ui-smoke
+          cat > ui-smoke/UiSmoke.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net7.0-windows</TargetFramework>
+              <UseWPF>true</UseWPF>
+              <EnableWindowsTargeting>true</EnableWindowsTargeting>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="../TabletFriend/TabletFriend/TabletFriend.csproj" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > ui-smoke/Program.cs <<'EOF'
+          using System;
+          using System.IO;
+          using System.Windows.Threading;
+          using TabletFriend;
+          using TabletFriend.Editor;
+
+          internal static class Program
+          {
+              [STAThread]
+              public static void Main()
+              {
+                  var logPath = Environment.GetEnvironmentVariable("UI_SMOKE_LOG")
+                      ?? Path.Combine(AppContext.BaseDirectory, "ui-smoke.log");
+                  void L(string message)
+                  {
+                      File.AppendAllText(logPath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + message + Environment.NewLine);
+                  }
+
+                  try
+                  {
+                      L("UI smoke start");
+                      var app = new App();
+                      app.InitializeComponent();
+                      app.StartupUri = null;
+                      L("App resources loaded");
+
+                      var editor = new LayoutEditorWindow();
+                      L("LayoutEditorWindow constructed");
+                      editor.Show();
+                      L("LayoutEditorWindow shown");
+
+                      var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                      timer.Tick += (sender, args) =>
+                      {
+                          timer.Stop();
+                          L("UI-SMOKE-OK");
+                          Environment.Exit(0);
+                      };
+                      timer.Start();
+                      app.Run();
+                  }
+                  catch (Exception ex)
+                  {
+                      L("UI-SMOKE-FAIL: " + ex);
+                      Environment.Exit(2);
+                  }
+              }
+          }
+          EOF
+      - name: 运行编辑器冒烟测试
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:UI_SMOKE_LOG = "$PWD\ui-smoke.log"
+          dotnet run --project ui-smoke/UiSmoke.csproj -c Release
+      - name: 提交结果到 ui-smoke 分支
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b ui-smoke
+          git add -f ui-smoke.log 2>/dev/null || true
+          git commit -m "编辑器 UI 冒烟测试结果" || true
+          git push -f origin ui-smoke
