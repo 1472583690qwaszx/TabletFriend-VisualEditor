@@ -1,3 +1,4 @@
+# 触发标记：zh3
 name: 启动冒烟测试
 on:
   workflow_dispatch:
