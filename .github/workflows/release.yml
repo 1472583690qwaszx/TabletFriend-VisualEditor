@@ -20,7 +20,7 @@ jobs:
       - name: 发布 Windows x64 便携版
         run: dotnet publish TabletFriend/TabletFriend/TabletFriend.csproj -c Release -r win-x64 --self-contained true -o publish -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
       - name: 压缩便携版
-        shell: pwwsh
+        shell: pwsh
         run: Compress-Archive -Path publish/* -DestinationPath TabletFriend-VisualEditor-win-x64.zip
       - name: 创建 Release
         shell: bash
