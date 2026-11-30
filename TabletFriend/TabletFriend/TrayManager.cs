@@ -39,19 +39,28 @@ namespace TabletFriend
 			_icon = new TaskbarIcon();
 			_icon.ToolTipText = "TabletFriend 中文可视化版";
 
-			if (_isLightTheme)
+			try
 			{
-				_icon.Icon = new Icon(_iconPathBlack);
+				if (_isLightTheme)
+				{
+					_icon.Icon = new Icon(_iconPathBlack);
+				}
+				else
+				{ 
+					_icon.Icon = new Icon(_iconPathWhite);
+				}
 			}
-			else
-			{ 
-				_icon.Icon = new Icon(_iconPathWhite);
+			catch (Exception ex)
+			{
+				App.Log("Tray icon load failed: " + ex);
+				_icon.Icon = SystemIcons.Application;
 			}
 
 			_icon.Visibility = Visibility.Visible;
 			_icon.ContextMenu = new ContextMenu();
 			_icon.TrayLeftMouseDown += MouseDown;
 			CreateMenu();
+			App.Log("TrayManager initialized");
 
 			EventBeacon.Subscribe(Events.ChangeLayout, OnUpdateLayoutList);
 			EventBeacon.Subscribe(Events.FilesChanged, OnUpdateLayoutList);
@@ -125,7 +134,10 @@ namespace TabletFriend
 			AddSubmenuItem(settings, "可视化布局编辑器…", OnOpenLayoutEditor);
 			AddSubmenuItem(settings, "打开文件目录…", OnOpenLayoutsDirectory);
 			_focusedApp = AddSubmenuItem(settings, "当前应用：无");
-			_focusMonitor.OnAppChanged += OnAppChanged;
+			if (_focusMonitor != null)
+			{
+				_focusMonitor.OnAppChanged += OnAppChanged;
+			}
 			_icon.ContextMenu.Items.Add(settings);
 
 			_icon.ContextMenu.Items.Add(new Separator());

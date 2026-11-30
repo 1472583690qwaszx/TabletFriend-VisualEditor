@@ -38,47 +38,119 @@ namespace TabletFriend
 
 		public MainWindow()
 		{
-			var focusMonitor = new AppFocusMonitor(); // Has to be at the very top or else it hangs on starup. Why? No idea. 
+			App.Log("MainWindow ctor begin");
+
+			AppFocusMonitor focusMonitor = null;
+			try
+			{
+				// Has to be at the very top or else it hangs on startup.
+				focusMonitor = new AppFocusMonitor();
+				App.Log("AppFocusMonitor created");
+			}
+			catch (Exception ex)
+			{
+				App.Log("AppFocusMonitor failed: " + ex);
+			}
 
 			SystemEvents.DisplaySettingsChanged += OnSizeChanged;
 
 			Directory.SetCurrentDirectory(AppState.CurrentDirectory);
+			App.Log("Current directory: " + AppState.CurrentDirectory);
 
 			Topmost = true;
 			InitializeComponent();
+			App.Log("InitializeComponent done");
 			MouseDown += OnMouseDown;
 
-			_file = new FileManager();
+			try
+			{
+				_file = new FileManager();
+				App.Log("FileManager created");
+			}
+			catch (Exception ex)
+			{
+				App.Log("FileManager failed: " + ex);
+				MessageBox.Show(
+					"无法读取 files 文件夹：" + Environment.NewLine + Environment.NewLine
+					+ ex.Message + Environment.NewLine + Environment.NewLine
+					+ "请确认已完整解压压缩包，files 文件夹必须和 TabletFriend.exe 在同一目录。",
+					"文件缺失",
+					MessageBoxButton.OK,
+					MessageBoxImage.Error
+				);
+			}
 
-			ToggleManager.Init();
+			try
+			{
+				ToggleManager.Init();
+				App.Log("ToggleManager.Init done");
+			}
+			catch (Exception ex)
+			{
+				App.Log("ToggleManager.Init failed: " + ex);
+			}
 
 			_theme = new ThemeManager();
 			_layout = new LayoutManager();
-			Settings.Load();
+			App.Log("Theme and layout managers created");
 
-			Installer.TryInstall();
+			try
+			{
+				Settings.Load();
+				App.Log("Settings.Load done");
+			}
+			catch (Exception ex)
+			{
+				App.Log("Settings.Load failed: " + ex);
+				AppState.Settings = new Settings();
+			}
+
+			try
+			{
+				Installer.TryInstall();
+				App.Log("Installer done");
+			}
+			catch (Exception ex)
+			{
+				App.Log("Installer failed: " + ex);
+			}
 
 			_ = UpdateChecker.Check();
+			App.Log("UpdateChecker started");
 
 
 			_layoutList = new LayoutListManager();
 			_themeList = new ThemeListManager();
 			ContextMenu = new System.Windows.Controls.ContextMenu();
+			App.Log("Menu managers created");
 
 			OnUpdateLayoutList();
+			App.Log("OnUpdateLayoutList done");
 
-
-			_layoutSwitcher = new AutomaticLayoutSwitcher(focusMonitor);
-			_tray = new TrayManager(this, _layoutList, _themeList, focusMonitor);
-
-
-			if (AppState.Settings.AddToAutostart)
+			if (focusMonitor != null)
 			{
-				AutostartManager.SetAutostart();
+				_layoutSwitcher = new AutomaticLayoutSwitcher(focusMonitor);
+				App.Log("AutomaticLayoutSwitcher created");
 			}
-			else
+
+			_tray = new TrayManager(this, _layoutList, _themeList, focusMonitor);
+			App.Log("TrayManager created");
+
+			try
 			{
-				AutostartManager.ResetAutostart();
+				if (AppState.Settings.AddToAutostart)
+				{
+					AutostartManager.SetAutostart();
+				}
+				else
+				{
+					AutostartManager.ResetAutostart();
+				}
+				App.Log("Autostart done");
+			}
+			catch (Exception ex)
+			{
+				App.Log("Autostart failed: " + ex);
 			}
 
 			
@@ -88,6 +160,7 @@ namespace TabletFriend
 			EventBeacon.Subscribe(Events.UpdateLayoutList, OnUpdateLayoutList);
 			EventBeacon.Subscribe(Events.ChangeLayout, OnUpdateLayoutList);
 			EventBeacon.Subscribe(Events.DockingChanged, OnDockingChanged);
+			App.Log("MainWindow ctor end");
 		}
 
 

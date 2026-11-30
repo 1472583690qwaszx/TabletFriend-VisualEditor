@@ -9,25 +9,41 @@ namespace TabletFriend
 
 		public FileManager()
 		{
-			_watcher = new FileSystemWatcher();
-			_watcher.Path = AppState.FilesRoot;
-			_watcher.NotifyFilter = NotifyFilters.FileName
-				| NotifyFilters.DirectoryName
-				| NotifyFilters.Attributes
-				| NotifyFilters.Size
-				| NotifyFilters.LastWrite
-				| NotifyFilters.LastAccess
-				| NotifyFilters.CreationTime
-				| NotifyFilters.Security;
+			try
+			{
+				_watcher = new FileSystemWatcher();
+				_watcher.Path = AppState.FilesRoot;
+				_watcher.NotifyFilter = NotifyFilters.FileName
+					| NotifyFilters.DirectoryName
+					| NotifyFilters.Attributes
+					| NotifyFilters.Size
+					| NotifyFilters.LastWrite
+					| NotifyFilters.LastAccess
+					| NotifyFilters.CreationTime
+					| NotifyFilters.Security;
 
 
-			_watcher.Changed += OnChanged;
-			_watcher.Created += OnChanged;
-			_watcher.Deleted += OnChanged;
-			_watcher.EnableRaisingEvents = true;
-			_watcher.IncludeSubdirectories = true;
+				_watcher.Changed += OnChanged;
+				_watcher.Created += OnChanged;
+				_watcher.Deleted += OnChanged;
+				_watcher.EnableRaisingEvents = true;
+				_watcher.IncludeSubdirectories = true;
 
-			RefreshLists();
+				RefreshLists();
+				App.Log("FileManager started");
+			}
+			catch (System.Exception ex)
+			{
+				App.Log("FileManager failed: " + ex);
+				MessageBox.Show(
+					"无法读取 files 文件夹：" + System.Environment.NewLine + System.Environment.NewLine
+					+ ex.Message + System.Environment.NewLine + System.Environment.NewLine
+					+ "请确认已完整解压压缩包，files 文件夹必须和 TabletFriend.exe 在同一目录。",
+					"文件缺失",
+					MessageBoxButton.OK,
+					MessageBoxImage.Error
+				);
+			}
 		}
 
 

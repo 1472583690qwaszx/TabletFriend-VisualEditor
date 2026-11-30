@@ -34,6 +34,10 @@ namespace TabletFriend
 				delegate
 				{
 					Menu.Items.Clear();
+					if (AppState.Themes == null)
+					{
+						return;
+					}
 					foreach (var theme in AppState.Themes.Keys)
 					{
 						var item = new MenuItem()

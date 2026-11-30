@@ -1,35 +1,89 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
+using System;
 using System.IO;
-using System.Reflection;
 
 namespace TabletFriend
 {
 	public class AutostartManager
 	{
 		private const string _key = "TabletFriend";
+		private const string _runKeyPath = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
 		private static readonly string _appPath =
-			'"' + Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "TabletFriend.exe") + '"';
+			'"' + Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TabletFriend.exe") + '"';
 
-		public static bool IsAutostartSet => (string)GetKey().GetValue(_key) == _appPath;
+		public static bool IsAutostartSet
+		{
+			get
+			{
+				try
+				{
+					using (var key = GetKey())
+					{
+						if (key == null)
+						{
+							return false;
+						}
+						return (string)key.GetValue(_key) == _appPath;
+					}
+				}
+				catch (Exception ex)
+				{
+					App.Log("Autostart read failed: " + ex);
+					return false;
+				}
+			}
+		}
 
 		public static void SetAutostart()
 		{
-			if (!IsAutostartSet)
+			try
 			{
-				GetKey().SetValue(_key, _appPath);
+				if (IsAutostartSet)
+				{
+					return;
+				}
+				using (var key = GetKey())
+				{
+					if (key == null)
+					{
+						App.Log("Autostart skipped: Run registry key not available.");
+						return;
+					}
+					key.SetValue(_key, _appPath);
+				}
+			}
+			catch (Exception ex)
+			{
+				// Registry permissions must never prevent the app from starting.
+				App.Log("Autostart set failed: " + ex);
 			}
 		}
 
 		public static void ResetAutostart()
 		{
-			if (IsAutostartSet)
+			try
 			{
-				GetKey().DeleteValue(_key);
+				if (!IsAutostartSet)
+				{
+					return;
+				}
+				using (var key = GetKey())
+				{
+					if (key == null)
+					{
+						return;
+					}
+					key.DeleteValue(_key, false);
+				}
+			}
+			catch (Exception ex)
+			{
+				App.Log("Autostart reset failed: " + ex);
 			}
 		}
 
 		private static RegistryKey GetKey() =>
-			Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", true);
+			Registry.CurrentUser.OpenSubKey(_runKeyPath, true);
 	}
 }

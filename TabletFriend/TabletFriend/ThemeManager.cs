@@ -43,7 +43,7 @@ namespace TabletFriend
 
 		public void LoadTheme(string path)
 		{
-			if (AppState.Themes.Count == 0)
+			if (AppState.Themes == null || AppState.Themes.Count == 0)
 			{
 				MessageBox.Show(
 					"未找到任何主题！",

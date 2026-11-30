@@ -86,7 +86,7 @@ namespace TabletFriend
 
 			LastLoadResult = LayoutLoadResult.Default;
 
-			if (AppState.Layouts.Count == 0)
+			if (AppState.Layouts == null || AppState.Layouts.Count == 0)
 			{
 				MessageBox.Show(
 					"未找到任何布局！",

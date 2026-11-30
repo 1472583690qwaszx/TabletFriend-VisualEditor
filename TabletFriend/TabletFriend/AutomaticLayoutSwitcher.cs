@@ -25,6 +25,11 @@ namespace TabletFriend
 		{
 			_appSpecificLayouts.Clear();
 
+			if (AppState.Layouts == null)
+			{
+				return;
+			}
+
 			foreach (var layout in AppState.Layouts)
 			{
 				if (string.IsNullOrEmpty(layout.Value.App))

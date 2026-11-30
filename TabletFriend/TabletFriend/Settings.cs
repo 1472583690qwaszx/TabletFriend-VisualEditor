@@ -37,8 +37,12 @@ namespace TabletFriend
 			{
 				EventBeacon.SendEvent(Events.ChangeLayout, Layout);
 			}
-			Application.Current.MainWindow.Left = WindowX;
-			Application.Current.MainWindow.Top = WindowY;
+			var window = Application.Current?.MainWindow;
+			if (window != null)
+			{
+				window.Left = WindowX;
+				window.Top = WindowY;
+			}
 			
 			EventBeacon.SendEvent(Events.DockingChanged, DockingMode);
 		}
@@ -49,20 +53,27 @@ namespace TabletFriend
 			FirstLaunch = false;
 			if (AppState.LastManuallySetLayout == null)
 			{
-				Layout = Path.GetRelativePath(AppState.CurrentDirectory, AppState.CurrentLayoutName);
+				if (!string.IsNullOrEmpty(AppState.CurrentLayoutName))
+				{
+					Layout = Path.GetRelativePath(AppState.CurrentDirectory, AppState.CurrentLayoutName);
+				}
 			}
 			else
 			{
 				Layout = Path.GetRelativePath(AppState.CurrentDirectory, AppState.LastManuallySetLayout);
 			}
-			Theme = Path.GetRelativePath(AppState.CurrentDirectory, AppState.CurrentThemeName);
-			if (!double.IsNaN(Application.Current.MainWindow.Left))
+			if (!string.IsNullOrEmpty(AppState.CurrentThemeName))
 			{
-				WindowX = Application.Current.MainWindow.Left;
+				Theme = Path.GetRelativePath(AppState.CurrentDirectory, AppState.CurrentThemeName);
 			}
-			if (!double.IsNaN(Application.Current.MainWindow.Top))
+			var window = Application.Current?.MainWindow;
+			if (window != null && !double.IsNaN(window.Left))
 			{
-				WindowY = Application.Current.MainWindow.Top;
+				WindowX = window.Left;
+			}
+			if (window != null && !double.IsNaN(window.Top))
+			{
+				WindowY = window.Top;
 			}
 			Save();
 		}
