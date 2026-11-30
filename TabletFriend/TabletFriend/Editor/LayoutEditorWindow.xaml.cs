@@ -43,6 +43,25 @@ namespace TabletFriend.Editor
 		private bool _dragging;
 		private TouchDevice _dragTouchDevice;
 
+		private int _resizeIndex = -1;
+		private Border _resizeCard;
+		private ResizeEdge _resizeEdge = ResizeEdge.None;
+		private Point _resizeStart;
+		private Vector2 _resizeStartSize;
+		private Vector2 _resizePreviewSize;
+		private bool _resizeChanged;
+		private bool _resizeUndoPushed;
+		private TouchDevice _resizeTouchDevice;
+		private Border _resizeBadge;
+
+		private enum ResizeEdge
+		{
+			None,
+			Right,
+			Bottom,
+			BottomRight
+		}
+
 		public LayoutEditorWindow()
 		{
 			InitializeComponent();
@@ -323,6 +342,7 @@ namespace TabletFriend.Editor
 
 		private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
 		{
+			ClearResizeState();
 			if (!ConfirmContinueWithUnsavedChanges())
 			{
 				e.Cancel = true;
@@ -559,6 +579,7 @@ namespace TabletFriend.Editor
 			IconTextBox.Text = data.Icon ?? "";
 			WidthTextBox.Text = ((int)size.X).ToString(CultureInfo.InvariantCulture);
 			HeightTextBox.Text = ((int)size.Y).ToString(CultureInfo.InvariantCulture);
+			SizeSummaryText.Text = (int)size.X + " × " + (int)size.Y + " 格 —— 在预览里拖动右下角小方块修改";
 			StyleComboBox.Text = data.Style ?? "";
 			FontTextBox.Text = data.Font ?? "";
 			FontSizeTextBox.Text = data.FontSize.ToString(CultureInfo.InvariantCulture);
@@ -1044,16 +1065,45 @@ namespace TabletFriend.Editor
 			content.Children.Add(title);
 			content.Children.Add(subtitle);
 
+			var root = new Grid();
+			root.Children.Add(content);
+
+			// 右下角的缩放手柄。只有选中的卡片显示，避免误触。
+			var grip = new Border
+			{
+				Width = 17,
+				Height = 17,
+				HorizontalAlignment = HorizontalAlignment.Right,
+				VerticalAlignment = VerticalAlignment.Bottom,
+				Background = new SolidColorBrush(Color.FromRgb(79, 70, 229)),
+				CornerRadius = new CornerRadius(5, 0, 6, 0),
+				Visibility = Visibility.Collapsed,
+				IsHitTestVisible = false,
+				ToolTip = "按住这里拖动，按整格调整按钮大小；按住 Shift 等比缩放。"
+			};
+			var gripLines = new System.Windows.Shapes.Path
+			{
+				Data = Geometry.Parse("M 9,3 L 3,9 M 13,7 L 7,13"),
+				Stroke = Brushes.White,
+				StrokeThickness = 1.5,
+				StrokeStartLineCap = PenLineCap.Round,
+				StrokeEndLineCap = PenLineCap.Round,
+				HorizontalAlignment = HorizontalAlignment.Center,
+				VerticalAlignment = VerticalAlignment.Center
+			};
+			grip.Child = gripLines;
+			root.Children.Add(grip);
+
 			var card = new Border
 			{
 				Width = width,
 				Height = height,
 				Tag = index,
-				Child = content,
+				Child = root,
 				CornerRadius = new CornerRadius(7),
 				BorderThickness = new Thickness(item.Data.Spacer ? 2 : 1),
 				Cursor = Cursors.Hand,
-				ToolTip = item.Name + "\n" + item.ActionSummary + "\n拖动以调整排列顺序"
+				ToolTip = item.Name + "\n" + item.ActionSummary + "\n拖动卡片调整顺序；拖动右下角小方块调整大小"
 			};
 			if (item.Data.Spacer)
 			{
@@ -1077,6 +1127,12 @@ namespace TabletFriend.Editor
 				card.BorderBrush = new SolidColorBrush(selected
 					? Color.FromRgb(79, 70, 229)
 					: spacer ? Color.FromRgb(148, 163, 184) : Color.FromRgb(203, 213, 225));
+				card.BorderThickness = new Thickness(selected || spacer ? 2 : 1);
+
+				if (card.Child is Grid grid && grid.Children.Count > 1 && grid.Children[1] is Border grip)
+				{
+					grip.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+				}
 			}
 		}
 
@@ -1089,20 +1145,43 @@ namespace TabletFriend.Editor
 					e.Handled = true;
 					return;
 				}
-				StartDrag(card, index, e.GetPosition(PreviewCanvas));
+
+				var edge = HitTestResizeEdge(card, e.GetPosition(card));
+				if (edge != ResizeEdge.None)
+				{
+					StartResize(card, index, edge, e.GetPosition(PreviewCanvas));
+				}
+				else
+				{
+					StartDrag(card, index, e.GetPosition(PreviewCanvas));
+				}
 				card.CaptureMouse();
 				e.Handled = true;
 			};
 			card.MouseMove += (sender, e) =>
 			{
+				if (ReferenceEquals(card, _resizeCard) && e.LeftButton == MouseButtonState.Pressed)
+				{
+					MoveResize(e.GetPosition(PreviewCanvas));
+					e.Handled = true;
+					return;
+				}
 				if (ReferenceEquals(card, _dragCard) && e.LeftButton == MouseButtonState.Pressed)
 				{
 					MoveDrag(e.GetPosition(PreviewCanvas));
 					e.Handled = true;
+					return;
 				}
+				card.Cursor = GetResizeCursor(card, e.GetPosition(card));
 			};
 			card.MouseLeftButtonUp += (sender, e) =>
 			{
+				if (ReferenceEquals(card, _resizeCard))
+				{
+					EndResize();
+					e.Handled = true;
+					return;
+				}
 				if (ReferenceEquals(card, _dragCard))
 				{
 					EndDrag(e.GetPosition(PreviewCanvas));
@@ -1117,6 +1196,17 @@ namespace TabletFriend.Editor
 					e.Handled = true;
 					return;
 				}
+
+				var edge = HitTestResizeEdge(card, e.GetTouchPoint(card).Position);
+				if (edge != ResizeEdge.None)
+				{
+					StartResize(card, index, edge, e.GetTouchPoint(PreviewCanvas).Position);
+					_resizeTouchDevice = e.TouchDevice;
+					e.TouchDevice.Capture(card);
+					e.Handled = true;
+					return;
+				}
+
 				StartDrag(card, index, e.GetTouchPoint(PreviewCanvas).Position);
 				_dragTouchDevice = e.TouchDevice;
 				e.TouchDevice.Capture(card);
@@ -1124,6 +1214,12 @@ namespace TabletFriend.Editor
 			};
 			card.PreviewTouchMove += (sender, e) =>
 			{
+				if (ReferenceEquals(card, _resizeCard) && ReferenceEquals(_resizeTouchDevice, e.TouchDevice))
+				{
+					MoveResize(e.GetTouchPoint(PreviewCanvas).Position);
+					e.Handled = true;
+					return;
+				}
 				if (ReferenceEquals(card, _dragCard) && ReferenceEquals(_dragTouchDevice, e.TouchDevice))
 				{
 					MoveDrag(e.GetTouchPoint(PreviewCanvas).Position);
@@ -1132,12 +1228,239 @@ namespace TabletFriend.Editor
 			};
 			card.PreviewTouchUp += (sender, e) =>
 			{
+				if (ReferenceEquals(card, _resizeCard) && ReferenceEquals(_resizeTouchDevice, e.TouchDevice))
+				{
+					EndResize();
+					e.Handled = true;
+					return;
+				}
 				if (ReferenceEquals(card, _dragCard) && ReferenceEquals(_dragTouchDevice, e.TouchDevice))
 				{
 					EndDrag(e.GetTouchPoint(PreviewCanvas).Position);
 					e.Handled = true;
 				}
 			};
+		}
+
+		private ResizeEdge HitTestResizeEdge(Border card, Point point)
+		{
+			if (_selectedIndex < 0 || (int)card.Tag != _selectedIndex)
+			{
+				return ResizeEdge.None;
+			}
+
+			const double edgeSize = 16;
+			var right = point.X >= card.ActualWidth - edgeSize;
+			var bottom = point.Y >= card.ActualHeight - edgeSize;
+			if (right && bottom)
+			{
+				return ResizeEdge.BottomRight;
+			}
+			if (right)
+			{
+				return ResizeEdge.Right;
+			}
+			if (bottom)
+			{
+				return ResizeEdge.Bottom;
+			}
+			return ResizeEdge.None;
+		}
+
+		private Cursor GetResizeCursor(Border card, Point point)
+		{
+			switch (HitTestResizeEdge(card, point))
+			{
+				case ResizeEdge.BottomRight:
+					return Cursors.SizeNWSE;
+				case ResizeEdge.Right:
+					return Cursors.SizeWE;
+				case ResizeEdge.Bottom:
+					return Cursors.SizeNS;
+				default:
+					return Cursors.Hand;
+			}
+		}
+
+		private void StartResize(Border card, int index, ResizeEdge edge, Point position)
+		{
+			CancelDrag();
+			_resizeCard = card;
+			_resizeIndex = index;
+			_resizeEdge = edge;
+			_resizeStart = position;
+			_resizeStartSize = _buttons[index].GetSize();
+			_resizePreviewSize = _resizeStartSize;
+			_resizeChanged = false;
+			_resizeUndoPushed = false;
+			card.Cursor = GetResizeCursor(card, new Point(card.ActualWidth, card.ActualHeight));
+			CreateResizeBadge();
+			SetStatus("拖动调整大小：按整格缩放，按住 Shift 可等比缩放。");
+		}
+
+		private void MoveResize(Point position)
+		{
+			if (_resizeCard == null || _resizeIndex < 0)
+			{
+				return;
+			}
+
+			var startWidth = (int)_resizeStartSize.X;
+			var startHeight = (int)_resizeStartSize.Y;
+			var deltaX = (int)Math.Round((position.X - _resizeStart.X) / PreviewCellSize);
+			var deltaY = (int)Math.Round((position.Y - _resizeStart.Y) / PreviewCellSize);
+
+			var width = startWidth;
+			var height = startHeight;
+			if (_resizeEdge == ResizeEdge.Right || _resizeEdge == ResizeEdge.BottomRight)
+			{
+				width = Math.Max(1, startWidth + deltaX);
+			}
+			if (_resizeEdge == ResizeEdge.Bottom || _resizeEdge == ResizeEdge.BottomRight)
+			{
+				height = Math.Max(1, startHeight + deltaY);
+			}
+
+			if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 && _resizeEdge == ResizeEdge.BottomRight)
+			{
+				var scaleX = (double)width / startWidth;
+				var scaleY = (double)height / startHeight;
+				var scale = Math.Abs(scaleX - 1) >= Math.Abs(scaleY - 1) ? scaleX : scaleY;
+				width = Math.Max(1, (int)Math.Round(startWidth * scale));
+				height = Math.Max(1, (int)Math.Round(startHeight * scale));
+			}
+
+			width = Math.Min(64, width);
+			height = Math.Min(64, height);
+
+			if (width == (int)_resizePreviewSize.X && height == (int)_resizePreviewSize.Y)
+			{
+				return;
+			}
+
+			if (!_resizeUndoPushed)
+			{
+				PushUndo();
+				_resizeUndoPushed = true;
+			}
+
+			_resizeChanged = true;
+			_resizePreviewSize = new Vector2(width, height);
+			ApplyPreviewCardSize(_resizeCard, width, height);
+			UpdateResizeBadge();
+			SetStatus("尺寸：" + width + " × " + height + " 格（松开生效，Shift 等比）。");
+		}
+
+		private void ApplyPreviewCardSize(Border card, int width, int height)
+		{
+			card.Width = Math.Max(24, width * PreviewCellSize - PreviewGap);
+			card.Height = Math.Max(24, height * PreviewCellSize - PreviewGap);
+			if (_resizeIndex >= 0 && _resizeIndex < _cardBounds.Count)
+			{
+				_cardBounds[_resizeIndex] = new Rect(
+					Canvas.GetLeft(card),
+					Canvas.GetTop(card),
+					card.Width,
+					card.Height);
+			}
+		}
+
+		private void CreateResizeBadge()
+		{
+			_resizeBadge = new Border
+			{
+				Background = new SolidColorBrush(Color.FromRgb(49, 46, 129)),
+				CornerRadius = new CornerRadius(4),
+				Padding = new Thickness(7, 3, 7, 3),
+				IsHitTestVisible = false,
+				Child = new TextBlock
+				{
+					Foreground = Brushes.White,
+					FontSize = 12,
+					FontWeight = FontWeights.SemiBold
+				}
+			};
+			Panel.SetZIndex(_resizeBadge, 2000);
+			PreviewCanvas.Children.Add(_resizeBadge);
+			UpdateResizeBadge();
+		}
+
+		private void UpdateResizeBadge()
+		{
+			if (_resizeBadge == null || _resizeCard == null)
+			{
+				return;
+			}
+			if (_resizeBadge.Child is TextBlock text)
+			{
+				text.Text = (int)_resizePreviewSize.X + " × " + (int)_resizePreviewSize.Y + " 格";
+			}
+			Canvas.SetLeft(_resizeBadge, Math.Max(PreviewGap, Canvas.GetLeft(_resizeCard) + _resizeCard.Width + 6));
+			Canvas.SetTop(_resizeBadge, Math.Max(PreviewGap, Canvas.GetTop(_resizeCard) + _resizeCard.Height - 20));
+		}
+
+		private void EndResize()
+		{
+			if (_resizeCard == null)
+			{
+				return;
+			}
+
+			var index = _resizeIndex;
+			var size = _resizePreviewSize;
+			var changed = _resizeChanged;
+			ClearResizeState();
+
+			if (!changed || index < 0 || index >= _buttons.Count)
+			{
+				RefreshAll();
+				return;
+			}
+
+			var width = (int)size.X;
+			var height = (int)size.Y;
+			_buttons[index].SetSize(width, height);
+			WidthTextBox.Text = width.ToString(CultureInfo.InvariantCulture);
+			HeightTextBox.Text = height.ToString(CultureInfo.InvariantCulture);
+			SizeSummaryText.Text = width + " × " + height + " 格 —— 在预览里拖动右下角小方块修改";
+
+			// 如果按钮比当前“每行最大格数”还宽，自动扩展列数，避免被挤出行外。
+			if (width > _layout.LayoutWidth)
+			{
+				_layout.LayoutWidth = width;
+				LayoutWidthTextBox.Text = width.ToString(CultureInfo.InvariantCulture);
+			}
+
+			SetDirty(true);
+			RefreshAll();
+			SetStatus("已调整为 " + width + " × " + height + " 格。点击保存后应用到工具栏。");
+		}
+
+		private void ClearResizeState()
+		{
+			if (_resizeCard != null)
+			{
+				if (ReferenceEquals(Mouse.Captured, _resizeCard))
+				{
+					_resizeCard.ReleaseMouseCapture();
+				}
+				_resizeCard.Cursor = Cursors.Hand;
+			}
+			if (_resizeTouchDevice != null)
+			{
+				_resizeTouchDevice.Capture(null);
+			}
+			if (_resizeBadge != null)
+			{
+				PreviewCanvas.Children.Remove(_resizeBadge);
+			}
+			_resizeCard = null;
+			_resizeIndex = -1;
+			_resizeEdge = ResizeEdge.None;
+			_resizeChanged = false;
+			_resizeUndoPushed = false;
+			_resizeTouchDevice = null;
+			_resizeBadge = null;
 		}
 
 		private void StartDrag(Border card, int index, Point position)
@@ -1571,6 +1894,11 @@ namespace TabletFriend.Editor
 					}
 				}
 				return Vector2.One;
+			}
+
+			public void SetSize(int width, int height)
+			{
+				Data.Size = Math.Max(1, width) + "," + Math.Max(1, height);
 			}
 		}
 	}

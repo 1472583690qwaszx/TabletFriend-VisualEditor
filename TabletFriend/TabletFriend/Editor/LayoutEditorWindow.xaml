@@ -161,7 +161,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="布局预览（拖动卡片排序）" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="布局预览（拖动卡片排序 · 拖动右下角小方块改大小）" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <TextBlock x:Name="PreviewSizeText" Grid.Column="1" Foreground="#697386" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
@@ -175,30 +175,36 @@
             <Border Grid.Column="2" Background="White" CornerRadius="8" BorderBrush="#E0E5ED" BorderThickness="1" Margin="12,0,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
                     <StackPanel>
-                        <TextBlock Text="布局设置" Style="{StaticResource SectionTitle}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,5,0">
-                                <TextBlock Text="每行最大格数" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="LayoutWidthTextBox" />
-                                <TextBlock Text="单元像素大小" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="ButtonSizeTextBox" />
-                                <TextBlock Text="最低不透明度（0–1）" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="MinOpacityTextBox" />
+                        <TextBlock Text="布局与按钮" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="在预览里按住卡片右下角的小方块拖动，就能按整格调整大小；按住 Shift 可等比缩放。不用再填宽高数字。"
+                                   Foreground="#5B667A" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <Expander Header="高级布局参数（一般不用改）" IsExpanded="False" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,5,0">
+                                        <TextBlock Text="每行最大格数" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="LayoutWidthTextBox" />
+                                        <TextBlock Text="单元像素大小" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="ButtonSizeTextBox" />
+                                        <TextBlock Text="最低不透明度（0–1）" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="MinOpacityTextBox" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                        <TextBlock Text="按钮间距（像素）" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="MarginTextBox" />
+                                        <TextBlock Text="关联进程（可留空）" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="AppTextBox" ToolTip="例如 krita 或 photoshop*" />
+                                        <TextBlock Text="最高不透明度（0–1）" Style="{StaticResource FieldLabel}" />
+                                        <TextBox x:Name="MaxOpacityTextBox" />
+                                    </StackPanel>
+                                </Grid>
+                                <Button Content="应用布局设置" Click="OnApplyLayoutSettings" HorizontalContentAlignment="Center" Margin="0,8,0,0" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
-                                <TextBlock Text="按钮间距（像素）" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="MarginTextBox" />
-                                <TextBlock Text="关联进程（可留空）" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="AppTextBox" ToolTip="例如 krita 或 photoshop*" />
-                                <TextBlock Text="最高不透明度（0–1）" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="MaxOpacityTextBox" />
-                            </StackPanel>
-                        </Grid>
-                        <Button Content="应用布局设置" Click="OnApplyLayoutSettings" HorizontalContentAlignment="Center" />
+                        </Expander>
 
                         <Separator Margin="0,16" />
                         <TextBlock Text="按钮属性" Style="{StaticResource SectionTitle}" />
@@ -234,20 +240,12 @@
                                      VerticalContentAlignment="Top" TextWrapping="Wrap" />
                             <Button x:Name="ShortcutCaptureButton" Content="录制快捷键" Click="OnCaptureShortcut" />
 
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,5,0">
-                                    <TextBlock Text="宽度（格）" Style="{StaticResource FieldLabel}" />
-                                    <TextBox x:Name="WidthTextBox" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="5,0,0,0">
-                                    <TextBlock Text="高度（格）" Style="{StaticResource FieldLabel}" />
-                                    <TextBox x:Name="HeightTextBox" />
-                                </StackPanel>
-                            </Grid>
+                            <TextBlock Text="按钮尺寸" Style="{StaticResource FieldLabel}" />
+                            <Border Background="#F1F3F7" CornerRadius="4" Padding="8,6" Margin="0,0,0,10">
+                                <TextBlock x:Name="SizeSummaryText" Text="1 × 1 格 —— 在预览里拖动右下角小方块修改" TextWrapping="Wrap" Foreground="#42506B" />
+                            </Border>
+                            <TextBox x:Name="WidthTextBox" Visibility="Collapsed" />
+                            <TextBox x:Name="HeightTextBox" Visibility="Collapsed" />
 
                             <TextBlock Text="样式" Style="{StaticResource FieldLabel}" />
                             <ComboBox x:Name="StyleComboBox" IsEditable="True">
