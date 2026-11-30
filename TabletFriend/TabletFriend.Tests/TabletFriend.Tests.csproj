@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net7.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../TabletFriend/ButtonVisibility.cs" Link="Source/ButtonVisibility.cs" />
+    <Compile Include="../TabletFriend/Data/ButtonData.cs" Link="Source/ButtonData.cs" />
+    <Compile Include="../TabletFriend/Data/LayoutData.cs" Link="Source/LayoutData.cs" />
+    <Compile Include="../TabletFriend/Data/StretchData.cs" Link="Source/StretchData.cs" />
+    <Compile Include="../TabletFriend/Editor/LayoutYaml.cs" Link="Source/LayoutYaml.cs" />
+    <Compile Include="../TabletFriend/Localization.cs" Link="Source/Localization.cs" />
+    <Compile Include="../TabletFriend/Packer.cs" Link="Source/Packer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.7.2" />
+    <PackageReference Include="xunit" Version="2.5.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="YamlDotNet" Version="11.2.1" />
+  </ItemGroup>
+</Project>
