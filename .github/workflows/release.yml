@@ -20,7 +20,7 @@ jobs:
       - name: 发布 Windows x64 便携版
         run: dotnet publish TabletFriend/TabletFriend/TabletFriend.csproj -c Release -r win-x64 --self-contained true -o publish -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
       - name: 压缩便携版
-        shell: pwsh
+        shell: pwwsh
         run: Compress-Archive -Path publish/* -DestinationPath TabletFriend-VisualEditor-win-x64.zip
       - name: 创建 Release
         shell: bash
@@ -34,8 +34,8 @@ jobs:
           - 应用界面与内置布局完整中文化
           - 11 项自动化测试通过
           - Windows x64 便携版，解压即用，无需安装 .NET
-          - 本次修复：增加启动日志与错误提示；开机自启注册失败不再导致闪退；托盘图标和 files 文件夹缺失时给出明确提示
+          - 本次修复：不再首次启动迁移到 AppData（避免进程自我退出）；启动后直接显示工具栏，不再 1 秒后自动隐藏；彩色托盘图标更醒目，并增加首次启动气泡提示；更早写入启动日志
 
-          使用方法：解压后运行 TabletFriend.exe，单击托盘图标显示工具栏，右键进入设置 → 可视化布局编辑器…
+          使用方法：解压整个压缩包，运行 TabletFriend.exe。工具栏会直接显示；点击右下角托盘图标可隐藏/显示，右键进入设置 → 可视化布局编辑器…
           EOF
-          gh release create v2.0.0-zh.2 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.0（修复启动）" --notes-file NOTES.md
+          gh release create v2.0.0-zh.3 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.1（可直接启动）" --notes-file NOTES.md
