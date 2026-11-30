@@ -125,6 +125,7 @@
                         <TextBlock Text="按钮工具" Style="{StaticResource SectionTitle}" />
                         <Button Content="＋ 添加按钮" Style="{StaticResource PrimaryButton}" Click="OnAddButton" />
                         <Button Content="＋ 添加空白占位" Click="OnAddSpacer" />
+                        <Button Content="统一按钮大小（1 × 1）" Click="OnUnifyButtonSizes" />
                         <UniformGrid Columns="2" Margin="0,5,0,0">
                             <Button Content="复制" x:Name="DuplicateButton" Click="OnDuplicate" />
                             <Button Content="删除" x:Name="DeleteButton" Click="OnDelete" />
@@ -161,7 +162,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="布局预览（拖动卡片排序 · 拖动右下角小方块改大小）" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="布局预览（拖动排序 · 拖动右下角改大小 · 网格自动适配内容）" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <TextBlock x:Name="PreviewSizeText" Grid.Column="1" Foreground="#697386" VerticalAlignment="Center" />
                         </Grid>
                     </Border>

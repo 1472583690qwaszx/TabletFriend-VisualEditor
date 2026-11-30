@@ -805,6 +805,37 @@ namespace TabletFriend.Editor
 			SetStatus("已添加空白占位，可拖动排序并调整宽高。");
 		}
 
+		private void OnUnifyButtonSizes(object sender, RoutedEventArgs e)
+		{
+			if (_buttons.Count == 0)
+			{
+				SetStatus("当前布局还没有按钮。");
+				return;
+			}
+			var result = MessageBox.Show(
+				this,
+				"会把所有按钮（包括空白占位）统一成 1 × 1 格，让整条工具栏大小一致。\n\n可以用“撤销”恢复原来的尺寸，继续吗？",
+				"统一按钮大小",
+				MessageBoxButton.YesNo,
+				MessageBoxImage.Question);
+			if (result != MessageBoxResult.Yes)
+			{
+				return;
+			}
+			if (!CommitAllForms(false))
+			{
+				return;
+			}
+			PushUndo();
+			foreach (var item in _buttons)
+			{
+				item.SetSize(1, 1);
+			}
+			SetDirty(true, "已把所有按钮统一为 1 × 1 格。");
+			RefreshAll();
+			LoadButtonProperties();
+		}
+
 		private void InsertItem(EditorButtonItem item)
 		{
 			var index = _selectedIndex >= 0 ? _selectedIndex + 1 : _buttons.Count;
@@ -962,8 +993,8 @@ namespace TabletFriend.Editor
 			var sizes = _buttons.Select(x => x.GetSize()).ToArray();
 			var positions = Packer.Pack(sizes, layoutWidth);
 			var packedSize = Packer.GetSize(positions, sizes);
-			var columns = Math.Max(layoutWidth, (int)packedSize.X);
-			var rows = Math.Max(4, (int)packedSize.Y);
+			var columns = Math.Max(1, (int)packedSize.X);
+			var rows = Math.Max(1, (int)packedSize.Y);
 			PreviewCanvas.Width = columns * PreviewCellSize + PreviewGap * 2;
 			PreviewCanvas.Height = rows * PreviewCellSize + PreviewGap * 2;
 			PreviewSizeText.Text = ((int)packedSize.X) + " × " + ((int)packedSize.Y) + " 格 · " + _buttons.Count + " 个元素";
@@ -1002,6 +1033,54 @@ namespace TabletFriend.Editor
 			UpdateSelectionVisuals();
 		}
 
+		/// <summary>
+		/// 拖动缩放时实时重排：让其他卡片、网格列数和画布大小跟着变，
+		/// 而不是等松手后才跳一下。overrideIndex 的尺寸用拖动中的预览尺寸。
+		/// </summary>
+		private void RefreshPreviewLayout(int overrideIndex, Vector2 overrideSize)
+		{
+			var sizes = _buttons
+				.Select((button, index) => index == overrideIndex ? overrideSize : button.GetSize())
+				.ToArray();
+			var positions = Packer.Pack(sizes, Math.Max(1, _layout.LayoutWidth));
+			var packedSize = Packer.GetSize(positions, sizes);
+			var columns = Math.Max(1, (int)packedSize.X);
+			var rows = Math.Max(1, (int)packedSize.Y);
+
+			PreviewCanvas.Width = columns * PreviewCellSize + PreviewGap * 2;
+			PreviewCanvas.Height = rows * PreviewCellSize + PreviewGap * 2;
+			PreviewSizeText.Text = ((int)packedSize.X) + " × " + ((int)packedSize.Y) + " 格 · " + _buttons.Count + " 个元素";
+
+			for (var i = PreviewCanvas.Children.Count - 1; i >= 0; i -= 1)
+			{
+				if (PreviewCanvas.Children[i] is Line)
+				{
+					PreviewCanvas.Children.RemoveAt(i);
+				}
+			}
+			DrawPreviewGrid(columns, rows);
+
+			for (var i = 0; i < _cards.Count && i < sizes.Length; i += 1)
+			{
+				var card = _cards[i];
+				var position = positions[i];
+				var width = Math.Max(24, sizes[i].X * PreviewCellSize - PreviewGap);
+				var height = Math.Max(24, sizes[i].Y * PreviewCellSize - PreviewGap);
+				card.Width = width;
+				card.Height = height;
+				Canvas.SetLeft(card, PreviewGap + position.X * PreviewCellSize);
+				Canvas.SetTop(card, PreviewGap + position.Y * PreviewCellSize);
+				_cardBounds[i] = new Rect(
+					Canvas.GetLeft(card),
+					Canvas.GetTop(card),
+					width,
+					height);
+			}
+
+			UpdateSelectionVisuals();
+			UpdateResizeBadge();
+		}
+
 		private void DrawPreviewGrid(int columns, int rows)
 		{
 			var brush = new SolidColorBrush(Color.FromRgb(215, 221, 232));
@@ -1017,6 +1096,7 @@ namespace TabletFriend.Editor
 					StrokeThickness = 1,
 					Opacity = 0.55
 				};
+				Panel.SetZIndex(line, -1);
 				PreviewCanvas.Children.Add(line);
 			}
 			for (var y = 0; y <= rows; y += 1)
@@ -1031,6 +1111,7 @@ namespace TabletFriend.Editor
 					StrokeThickness = 1,
 					Opacity = 0.55
 				};
+				Panel.SetZIndex(line, -1);
 				PreviewCanvas.Children.Add(line);
 			}
 		}
@@ -1346,23 +1427,9 @@ namespace TabletFriend.Editor
 
 			_resizeChanged = true;
 			_resizePreviewSize = new Vector2(width, height);
-			ApplyPreviewCardSize(_resizeCard, width, height);
+			RefreshPreviewLayout(_resizeIndex, _resizePreviewSize);
 			UpdateResizeBadge();
 			SetStatus("尺寸：" + width + " × " + height + " 格（松开生效，Shift 等比）。");
-		}
-
-		private void ApplyPreviewCardSize(Border card, int width, int height)
-		{
-			card.Width = Math.Max(24, width * PreviewCellSize - PreviewGap);
-			card.Height = Math.Max(24, height * PreviewCellSize - PreviewGap);
-			if (_resizeIndex >= 0 && _resizeIndex < _cardBounds.Count)
-			{
-				_cardBounds[_resizeIndex] = new Rect(
-					Canvas.GetLeft(card),
-					Canvas.GetTop(card),
-					card.Width,
-					card.Height);
-			}
 		}
 
 		private void CreateResizeBadge()
