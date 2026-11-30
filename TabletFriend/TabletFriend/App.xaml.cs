@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -14,19 +15,39 @@ namespace TabletFriend
 		public static readonly string LogPath =
 			Path.Combine(Path.GetTempPath(), "TabletFriend-startup.log");
 
+		private static readonly string _localLogPath =
+			Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+				"TabletFriend",
+				"startup.log"
+			);
+
+		/// <summary>
+		/// 本次启动前没有 settings.yaml，说明是第一次运行。
+		/// 用于显示托盘气泡提示，而不是弹一个阻塞启动的欢迎对话框。
+		/// </summary>
+		public static bool IsFirstRun = true;
+
 		public static void Log(string message)
 		{
 			var line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " " + message + Environment.NewLine;
+			WriteLog(LogPath, line);
+			WriteLog(Path.Combine(AppContext.BaseDirectory, "startup.log"), line);
 			try
 			{
-				File.AppendAllText(LogPath, line);
+				Directory.CreateDirectory(Path.GetDirectoryName(_localLogPath));
+				WriteLog(_localLogPath, line);
 			}
 			catch
 			{
 			}
+		}
+
+		private static void WriteLog(string path, string line)
+		{
 			try
 			{
-				File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "startup.log"), line);
+				File.AppendAllText(path, line);
 			}
 			catch
 			{
@@ -35,6 +56,8 @@ namespace TabletFriend
 
 		protected override void OnStartup(StartupEventArgs e)
 		{
+			IsFirstRun = !File.Exists(Settings.SettingsPath);
+
 			AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
 			{
 				try
@@ -81,6 +104,11 @@ namespace TabletFriend
 			};
 
 			Log("OnStartup begin");
+			Log("Version: " + Assembly.GetExecutingAssembly().GetName().Version);
+			Log("OS: " + Environment.OSVersion);
+			Log("BaseDirectory: " + AppContext.BaseDirectory);
+			Log("FirstRun: " + IsFirstRun);
+
 			base.OnStartup(e);
 			Log("OnStartup end");
 		}

@@ -42,8 +42,17 @@ namespace TabletFriend
 
 			var response = await Get(_repoLink);
 
-			var newVersion = new Version(response["name"].ToString());
-			var changes = response["body"].ToString();
+			// Release 的 name 是中文标题（如“TabletFriend 中文可视化版 v2.0.0”），
+			// 不能直接喂给 Version。用 tag_name（v2.0.1-zh.3）取数字部分。
+			var tag = response["tag_name"]?.ToString() ?? response["name"]?.ToString() ?? "";
+			var versionText = tag.Trim().TrimStart('v', 'V');
+			var dashIndex = versionText.IndexOf('-');
+			if (dashIndex >= 0)
+			{
+				versionText = versionText.Substring(0, dashIndex);
+			}
+			var newVersion = new Version(versionText);
+			var changes = response["body"]?.ToString() ?? "";
 
 			if (_version.CompareTo(newVersion) >= 0)
 			{

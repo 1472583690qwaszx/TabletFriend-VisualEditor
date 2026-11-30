@@ -41,13 +41,23 @@ namespace TabletFriend
 
 			try
 			{
-				if (_isLightTheme)
+				// 先用彩色的应用图标：它在浅色和深色任务栏上都看得见。
+				// 旧的纯黑/纯白图标在对应背景下几乎“透明”，用户会以为程序没启动。
+				var appIconPath = Path.Combine(AppState.CurrentDirectory, "logo.ico");
+				if (File.Exists(appIconPath))
+				{
+					_icon.Icon = new Icon(appIconPath);
+					App.Log("Tray icon: logo.ico");
+				}
+				else if (_isLightTheme)
 				{
 					_icon.Icon = new Icon(_iconPathBlack);
+					App.Log("Tray icon: tray_black.ico");
 				}
 				else
-				{ 
+				{
 					_icon.Icon = new Icon(_iconPathWhite);
+					App.Log("Tray icon: tray_white.ico");
 				}
 			}
 			catch (Exception ex)
@@ -59,6 +69,23 @@ namespace TabletFriend
 			_icon.Visibility = Visibility.Visible;
 			_icon.ContextMenu = new ContextMenu();
 			_icon.TrayLeftMouseDown += MouseDown;
+
+			if (App.IsFirstRun)
+			{
+				try
+				{
+					_icon.ShowBalloonTip(
+						"TabletFriend 已启动",
+						"工具栏已显示。点击右下角托盘图标可以隐藏或重新显示工具栏；如果看不到图标，请点任务栏的 ^ 展开隐藏图标。",
+						BalloonIcon.Info
+					);
+				}
+				catch (Exception ex)
+				{
+					App.Log("Balloon tip failed: " + ex);
+				}
+			}
+
 			CreateMenu();
 			App.Log("TrayManager initialized");
 

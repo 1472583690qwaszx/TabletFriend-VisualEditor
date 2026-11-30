@@ -160,6 +160,19 @@ namespace TabletFriend
 			EventBeacon.Subscribe(Events.UpdateLayoutList, OnUpdateLayoutList);
 			EventBeacon.Subscribe(Events.ChangeLayout, OnUpdateLayoutList);
 			EventBeacon.Subscribe(Events.DockingChanged, OnDockingChanged);
+
+			try
+			{
+				// 启动后直接显示工具栏。旧版依赖托盘图标唤出，
+				// 如果托盘图标被 Windows 收进“隐藏的图标”，用户就会以为什么都没发生。
+				Visibility = Visibility.Visible;
+				App.Log("Toolbar shown");
+			}
+			catch (Exception ex)
+			{
+				App.Log("Show toolbar failed: " + ex);
+			}
+
 			App.Log("MainWindow ctor end");
 		}
 
