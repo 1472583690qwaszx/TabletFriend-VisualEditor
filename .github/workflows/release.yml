@@ -31,12 +31,13 @@ jobs:
           基于 Martenfur/TabletFriend 的中文可视化改版。
 
           - 可视化布局编辑器：添加按钮、拖动排序、属性面板、快捷键录制、撤销/重做
-          - 新增：在预览中按住卡片右下角小方块拖动，按整格调整按钮大小；按住 Shift 等比缩放
+          - 新增：拖动右下角改大小时，预览会实时重排；网格只显示实际用到的列和行，不再固定画 4 列空白
+          - 新增“统一按钮大小（1×1）”，一键把整条工具栏的按钮调成一致尺寸，也可撤销
           - 布局参数收进“高级布局参数”，平时不需要填数字
           - 完整中文界面，Windows x64 便携版，解压即用
           - 启动后直接显示工具栏；不再首次启动迁移 AppData；彩色托盘图标与气泡提示
           - 11 项自动化测试通过
 
-          使用方法：解压整个压缩包，运行 TabletFriend.exe。右键托盘图标 → 设置 → 可视化布局编辑器…；在预览里拖动卡片排序，拖动右下角小方块改大小。
+          使用方法：解压整个压缩包，运行 TabletFriend.exe。右键托盘图标 → 设置 → 可视化布局编辑器…；在预览里拖动卡片排序、拖动右下角小方块改大小。
           EOF
-          gh release create v2.0.0-zh.4 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.2（拖动改大小）" --notes-file NOTES.md
+          gh release create v2.0.0-zh.5 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.3（网格自适应）" --notes-file NOTES.md
