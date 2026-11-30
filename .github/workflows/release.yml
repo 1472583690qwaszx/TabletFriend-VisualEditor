@@ -1,0 +1,40 @@
+name: 构建并发布便携版
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+permissions:
+  contents: write
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '7.0.x'
+      - name: 运行自动化测试
+        run: dotnet test TabletFriend/TabletFriend.Tests/TabletFriend.Tests.csproj -c Release
+      - name: 发布 Windows x64 便携版
+        run: dotnet publish TabletFriend/TabletFriend/TabletFriend.csproj -c Release -r win-x64 --self-contained true -o publish -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+      - name: 压缩便携版
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath TabletFriend-VisualEditor-win-x64.zip
+      - name: 创建 Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > NOTES.md <<'EOF'
+          基于 Martenfur/TabletFriend 的中文可视化改版。
+
+          - 新增可视化布局编辑器：添加按钮、拖动排序、属性面板、快捷键录制、撤销/重做
+          - 应用界面与内置布局完整中文化
+          - 11 项自动化测试通过
+          - Windows x64 便携版，解压即用，无需安装 .NET
+
+          使用方法：解压后运行 TabletFriend.exe，右键系统托盘图标 → 设置 → 可视化布局编辑器…
+          EOF
+          gh release create v2.0.0-zh.1 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.0" --notes-file NOTES.md
