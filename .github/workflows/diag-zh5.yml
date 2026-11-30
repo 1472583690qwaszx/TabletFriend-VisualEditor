@@ -1,0 +1,46 @@
+name: Diagnose zh5 import
+
+on:
+  push:
+    paths:
+      - .github/workflows/diag-zh5.yml
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Collect diagnostics
+        continue-on-error: true
+        run: |
+          set +e
+          {
+            echo "=== uname ==="
+            uname -a
+            echo "=== tools ==="
+            which curl unzip rsync git gh || true
+            echo "=== curl head ==="
+            curl -sSIL --max-time 20 "https://aka.doubaocdn.com/s/W6otpKgnJk" || true
+            echo "=== download ==="
+            curl -L --fail --retry 1 --max-time 30 "https://aka.doubaocdn.com/s/W6otpKgnJk" -o source.zip -w "HTTP %{http_code} size %{size_download}\n" || true
+            ls -lh source.zip || true
+            echo "=== unzip ==="
+            unzip -l source.zip | head -n 20 || true
+            echo "=== git status ==="
+            git status --short || true
+            echo "=== git remote ==="
+            git remote -v || true
+          } > diag.log 2>&1
+          cat diag.log
+      - name: Report diagnostics as issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "${{ github.repository }}" --title "诊断 zh5 同步失败" --body-file diag.log || true
