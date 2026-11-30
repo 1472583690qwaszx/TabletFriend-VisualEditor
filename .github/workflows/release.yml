@@ -30,12 +30,13 @@ jobs:
           cat > NOTES.md <<'EOF'
           基于 Martenfur/TabletFriend 的中文可视化改版。
 
-          - 新增可视化布局编辑器：添加按钮、拖动排序、属性面板、快捷键录制、撤销/重做
-          - 应用界面与内置布局完整中文化
+          - 可视化布局编辑器：添加按钮、拖动排序、属性面板、快捷键录制、撤销/重做
+          - 新增：在预览中按住卡片右下角小方块拖动，按整格调整按钮大小；按住 Shift 等比缩放
+          - 布局参数收进“高级布局参数”，平时不需要填数字
+          - 完整中文界面，Windows x64 便携版，解压即用
+          - 启动后直接显示工具栏；不再首次启动迁移 AppData；彩色托盘图标与气泡提示
           - 11 项自动化测试通过
-          - Windows x64 便携版，解压即用，无需安装 .NET
-          - 本次修复：不再首次启动迁移到 AppData（避免进程自我退出）；启动后直接显示工具栏，不再 1 秒后自动隐藏；彩色托盘图标更醒目，并增加首次启动气泡提示；更早写入启动日志
 
-          使用方法：解压整个压缩包，运行 TabletFriend.exe。工具栏会直接显示；点击右下角托盘图标可隐藏/显示，右键进入设置 → 可视化布局编辑器…
+          使用方法：解压整个压缩包，运行 TabletFriend.exe。右键托盘图标 → 设置 → 可视化布局编辑器…；在预览里拖动卡片排序，拖动右下角小方块改大小。
           EOF
-          gh release create v2.0.0-zh.3 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.1（可直接启动）" --notes-file NOTES.md
+          gh release create v2.0.0-zh.4 TabletFriend-VisualEditor-win-x64.zip --title "TabletFriend 中文可视化版 v2.0.2（拖动改大小）" --notes-file NOTES.md
