@@ -16,12 +16,19 @@
 
 ## 快速开始
 
-1. 下载 `TabletFriend-VisualEditor-win-x64.zip` 并解压。
+1. 下载 `TabletFriend-VisualEditor-win-x64.zip`，**解压整个压缩包**。
 2. 在 Windows 10/11 x64 上运行 `TabletFriend.exe`，无需安装 .NET。
-3. 程序启动后没有普通窗口，请在**系统托盘**找到 TabletFriend 图标。
+3. 启动后工具栏会直接显示；右下角托盘里是彩色笑脸图标。Windows 11 若看不到，请点任务栏的 `^` 展开隐藏图标。
 4. 右键托盘图标 → **设置** → **可视化布局编辑器…**。
 
-> `files` 文件夹必须与 `TabletFriend.exe` 放在同一目录。
+> `files` 文件夹和 `logo.ico` 必须与 `TabletFriend.exe` 放在同一目录，不能只把 exe 单独拖出来运行。
+
+### 启动时看不到界面？
+
+- Windows 11 默认会把新托盘图标收进“隐藏的图标”，点任务栏右下角的 `^` 就能找到。
+- 双击包内的 `启动诊断.bat`，它会等 8 秒后打开启动日志，并告诉你进程是否还在运行。
+- 日志位置：`%TEMP%\TabletFriend-startup.log`，以及 exe 同目录的 `startup.log`。
+- 日志里出现 `Module initializer`、`MainWindow ctor end`、`Toolbar shown` 说明已经正常启动。
 
 ## 可视化编辑器怎么用
 
@@ -89,7 +96,8 @@ dotnet publish TabletFriend/TabletFriend/TabletFriend.csproj -c Release -r win-x
 
 - Windows/WPF Release 目标编译通过。
 - 11 项自动化测试通过：自带全部布局读写往返、顺序、备份、空布局、排版规则和中文资源覆盖。
-- 构建环境为 Linux，Windows GUI 的鼠标、触摸和托盘交互请在 Windows 上最终确认。
+- Windows GitHub Actions 冒烟测试通过：程序启动后保持运行，日志完整记录到 `Toolbar shown`。
+- 鼠标、触摸和托盘交互请在 Windows 上最终确认。
 
 ## 原项目与许可
 
